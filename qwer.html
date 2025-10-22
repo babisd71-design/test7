@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="el">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Memory - Η Ρωμαϊκή Αυτοκρατορία & Χριστιανισμός</title>
+  <style>
+    :root{
+      --bg:linear-gradient(135deg,#e0f2fe,#fefce8);
+      --card:#ffffff;
+      --accent:#2563eb;
+      --success:#16a34a;
+      --text:#0f172a;
+    }
+    *{box-sizing:border-box;font-family:'Poppins',sans-serif}
+    body{margin:0;background:var(--bg);display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px;}
+    .wrapper{width:100%;max-width:940px;background:#ffffffcc;padding:20px 30px;border-radius:20px;box-shadow:0 0 30px rgba(0,0,0,.1)}
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+    h1{font-size:20px;margin:0;color:var(--accent);text-shadow:1px 1px 0 #e0e7ff}
+    .controls{display:flex;gap:8px;align-items:center}
+    button{background:var(--accent);color:#fff;border:none;padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:500;transition:all .2s}
+    button:hover{opacity:.9;transform:scale(1.03)}
+    button.secondary{background:#fff;color:var(--accent);border:1px solid var(--accent)}
+    .info{font-size:14px;color:var(--text);margin-bottom:8px}
+    .board{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:12px}
+    .card{perspective:900px}
+    .inner{position:relative;width:100%;padding-top:100%;transform-style:preserve-3d;transition:transform .45s cubic-bezier(.2,.9,.3,1)}
+    .card.flipped .inner{transform:rotateY(180deg)}
+    .face{position:absolute;inset:0;border-radius:12px;display:flex;align-items:center;justify-content:center;backface-visibility:hidden;padding:10px;text-align:center;box-shadow:0 6px 12px rgba(0,0,0,.1)}
+    .front{background:linear-gradient(145deg,#e0f2fe,#93c5fd);color:#1e3a8a;font-weight:600;border:2px solid #3b82f6}
+    .back{background:linear-gradient(145deg,#fff,#f0fdf4);transform:rotateY(180deg);border:2px solid #bbf7d0;color:#064e3b;font-weight:500}
+    .cardText{font-size:13px}
+    .stats{margin-top:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+    .badge{background:#fff;padding:6px 10px;border-radius:8px;border:1px solid rgba(11,37,64,.05);box-shadow:0 2px 5px rgba(0,0,0,.05)}
+    footer{margin-top:18px;font-size:13px;color:#475569;text-align:center}
+    @media (max-width:560px){.board{grid-template-columns:repeat(2,1fr)}}
+  </style>
+</head>
+<body>
+  <div class="wrapper">
+    <header>
+      <h1>Memory - Η Ρωμαϊκή Αυτοκρατορία &amp; ο Χριστιανισμός</h1>
+      <div class="controls">
+        <button id="restart">🔄 Ξεκίνα ξανά</button>
+        <button id="showAll" class="secondary">👀 Επίδειξη</button>
+      </div>
+    </header>
+
+    <div class="info">Μάτσαρε 8 ζευγάρια κάρτων που περιέχουν γεγονότα ή έννοιες από το κείμενο. Κάνε κλικ για να αποκαλύψεις.</div>
+
+    <div class="board" id="board" aria-live="polite"></div>
+
+    <div class="stats">
+      <div class="badge">Κινήσεις: <span id="moves">0</span></div>
+      <div class="badge">Βρέθηκαν: <span id="found">0</span>/8</div>
+      <div class="badge">⏱ Ώρα: <span id="timer">00:00</span></div>
+    </div>
+
+    <footer>📜 Διάταγμα των Μεδιολάνων, Κωνσταντίνος, Ιουλιανός, Θεοδόσιος, Σύνοδος Νίκαιας, Ολυμπιακοί Αγώνες.</footer>
+  </div>
+
+  <script>
+    const pairs = [
+      {key: 'a', text: 'Διάταγμα των Μεδιολάνων (313 μ.Χ.)'},
+      {key: 'b', text: 'Σύνοδος της Νίκαιας (325 μ.Χ.)'},
+      {key: 'c', text: 'Ο Κωνσταντίνος προτιμά χριστιανούς σε δημόσιες θέσεις & στο στρατό'},
+      {key: 'd', text: 'Ο Κωνσταντίνος βαπτίστηκε λίγο πριν το 337 μ.Χ.'},
+      {key: 'e', text: 'Ιουλιανός: επαναφορά της παλαιάς θρησκείας (361-363)'},
+      {key: 'f', text: 'Θεοδόσιος: ο Χριστιανισμός γίνεται επίσημη θρησκεία'},
+      {key: 'g', text: 'Κλείσιμο ναών & απαγόρευση αρχαίων λατρειών (Θεοδόσιος)'},
+      {key: 'h', text: 'Κατάργηση Ολυμπιακών αγώνων (392 μ.Χ.)'}
+    ];
+
+    let cards = pairs.flatMap(p => [ {...p, id: p.key+'1'}, {...p, id: p.key+'2'} ]);
+
+    function shuffle(array){ for(let i=array.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [array[i],array[j]]=[array[j],array[i]]; } return array; }
+
+    const board=document.getElementById('board'), movesEl=document.getElementById('moves'), foundEl=document.getElementById('found'), timerEl=document.getElementById('timer');
+    const restartBtn=document.getElementById('restart'), showBtn=document.getElementById('showAll');
+    let first=null,second=null,lock=false,moves=0,found=0,timerInterval=null,seconds=0;
+
+    function startTimer(){ clearInterval(timerInterval); seconds=0; timerEl.textContent='00:00'; timerInterval=setInterval(()=>{ seconds++; timerEl.textContent=new Date(seconds*1000).toISOString().substr(14,5); },1000); }
+    function stopTimer(){ clearInterval(timerInterval); timerInterval=null }
+
+    function render(){ board.innerHTML=''; shuffle(cards); cards.forEach(card=>{ const el=document.createElement('div'); el.className='card'; el.dataset.key=card.key; el.dataset.id=card.id; el.innerHTML=`<div class="inner"><div class="face front">?</div><div class="face back"><div class="cardText">${escapeHtml(card.text)}</div></div></div>`; el.addEventListener('click',()=>onCardClick(el)); board.appendChild(el); }); moves=0;found=0;updateStats();stopTimer(); }
+
+    function onCardClick(el){ if(lock||el.classList.contains('flipped'))return; if(!timerInterval)startTimer(); el.classList.add('flipped'); if(!first){first=el;return} if(!second){second=el;lock=true;moves++;updateStats(); if(first.dataset.key===second.dataset.key){ setTimeout(()=>{first.querySelector('.inner').style.opacity='0.75';second.querySelector('.inner').style.opacity='0.75';found++;resetSelection();updateStats(); if(found===pairs.length){stopTimer();setTimeout(()=>alert('🎉 Μπράβο! Τα βρήκες όλα σε '+moves+' κινήσεις και '+timerEl.textContent+'!'),300);} },400);} else {setTimeout(()=>{first.classList.remove('flipped');second.classList.remove('flipped');resetSelection();},800);} } }
+
+    function resetSelection(){first=null;second=null;lock=false}
+    function updateStats(){movesEl.textContent=moves;foundEl.textContent=found}
+
+    restartBtn.addEventListener('click',()=>{stopTimer();render();});
+    showBtn.addEventListener('click',()=>{document.querySelectorAll('.card').forEach(c=>c.classList.add('flipped'));setTimeout(()=>document.querySelectorAll('.card').forEach(c=>c.classList.remove('flipped')),2500);});
+
+    function escapeHtml(s){return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')}
+
+    shuffle(cards);render();
+  </script>
+</body>
+</html>
